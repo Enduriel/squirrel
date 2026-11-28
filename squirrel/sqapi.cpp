@@ -1331,6 +1331,8 @@ SQRESULT sq_reservestack(HSQUIRRELVM v,SQInteger nsize)
             return sq_throwerror(v,_SC("cannot resize stack while in a metamethod"));
         }
         v->_stack.resize(v->_stack.size() + ((v->_top + nsize) - v->_stack.size()));
+        // The stack may have moved: the open outers point into it (as EnterFrame does).
+        v->RelocateOuters();
     }
     return SQ_OK;
 }
