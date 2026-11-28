@@ -412,6 +412,9 @@ bool SQVM::StartCall(SQClosure *closure,SQInteger target,SQInteger args,SQIntege
     SQInteger paramssize = func->_nparameters;
     const SQInteger newtop = stackbase + func->_stacksize;
     SQInteger nargs = args;
+    // The varargs' array and the default parameters below are written into the new
+    // frame: grow the stack for it first. EnterFrame would, but only after them.
+    if(!GrowStackFor(newtop)) return false;
     if(func->_varparams)
     {
         paramssize--;
@@ -1853,12 +1856,18 @@ bool SQVM::EnterFrame(SQInteger newbase, SQInteger newtop, bool tailcall)
 
     _stackbase = newbase;
     _top = newtop;
+    return GrowStackFor(newtop);
+}
+
+bool SQVM::GrowStackFor(SQInteger newtop)
+{
     if(newtop + MIN_STACK_OVERHEAD > (SQInteger)_stack.size()) {
         if(_nmetamethodscall) {
             Raise_Error(_SC("stack overflow, cannot resize stack while in a metamethod"));
             return false;
         }
         _stack.resize(newtop + (MIN_STACK_OVERHEAD << 2));
+        // The stack may have moved: the open outers point into it.
         RelocateOuters();
     }
     return true;

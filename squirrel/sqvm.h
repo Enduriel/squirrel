@@ -130,6 +130,9 @@ public:
         _alloccallsstacksize = newsize;
     }
     bool EnterFrame(SQInteger newbase, SQInteger newtop, bool tailcall);
+    // Make the stack hold a frame up to newtop (plus the overhead); false, with an
+    // error, when it can't grow.
+    bool GrowStackFor(SQInteger newtop);
     void LeaveFrame();
     void Release(){ sq_delete(this,SQVM); }
 ////////////////////////////////////////////////////////////////////////////
