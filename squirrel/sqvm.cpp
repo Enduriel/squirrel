@@ -783,8 +783,13 @@ exception_restore:
             case _OP_DLOAD: TARGET = ci->_literals[arg1]; STK(arg2) = ci->_literals[arg3];continue;
             case _OP_TAILCALL:{
                 SQObjectPtr &t = STK(arg1);
+                // With an exception trap pushed the frame can't be reused: the trap would
+                // send the callee's error to this function's handler, run against the
+                // callee's tables. The compiler pops traps before a tail call; code that
+                // doesn't gets a plain call.
                 if (sq_type(t) == OT_CLOSURE
-                    && (!_closure(t)->_function->_bgenerator)){
+                    && (!_closure(t)->_function->_bgenerator)
+                    && ci->_etraps == 0){
                     SQObjectPtr clo = t;
                     SQInteger last_top = _top;
                     if(_openouters) CloseOuters(&(_stack._vals[_stackbase]));
