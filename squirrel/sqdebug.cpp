@@ -109,9 +109,18 @@ void SQVM::Raise_ParamTypeError(SQInteger nparam,SQInteger typemask,SQInteger ty
     {
         SQInteger mask = ((SQInteger)1) << i;
         if(typemask & (mask)) {
+            // Several types share a name (a closure and a native closure are both
+            // "function"): name each once.
+            const SQChar *name = IdType2Name((SQObjectType)mask);
+            bool named = false;
+            for(SQInteger j=0; j<i; j++) {
+                SQInteger earlier = ((SQInteger)1) << j;
+                if((typemask & earlier) && scstrcmp(IdType2Name((SQObjectType)earlier), name) == 0) named = true;
+            }
+            if(named) continue;
             if(found>0) StringCat(exptypes,SQString::Create(_ss(this), _SC("|"), -1), exptypes);
             found ++;
-            StringCat(exptypes,SQString::Create(_ss(this), IdType2Name((SQObjectType)mask), -1), exptypes);
+            StringCat(exptypes,SQString::Create(_ss(this), name, -1), exptypes);
         }
     }
     Raise_Error(_SC("parameter %d has an invalid type '%s' ; expected: '%s'"), nparam, IdType2Name((SQObjectType)type), _stringval(exptypes));
