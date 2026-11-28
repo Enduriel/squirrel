@@ -273,6 +273,11 @@ SQUIRREL_API SQRESULT sq_lazybind(HSQUIRRELVM v,SQInteger idx);
    lazy or has one of the keys */
 SQUIRREL_API SQRESULT sq_lazyinject(HSQUIRRELVM v,SQInteger idx);
 SQUIRREL_API SQRESULT sq_setf32math(HSQUIRRELVM v,SQInteger idx,SQBool on);
+/* sets literal `literal` of a function inside the closure at idx to the object at -1
+   (popped, always): the closure's own function, or the nested one `path` names (its
+   `depth` indices into each level's nested functions). Literals the closure stream can't
+   hold (closures, tables) are set this way after it loads. */
+SQUIRREL_API SQRESULT sq_setfunctionliteral(HSQUIRRELVM v,SQInteger idx,const SQInteger *path,SQInteger depth,SQInteger literal);
 SQUIRREL_API SQRESULT sq_setclosureroot(HSQUIRRELVM v,SQInteger idx);
 SQUIRREL_API SQRESULT sq_getclosureroot(HSQUIRRELVM v,SQInteger idx);
 SQUIRREL_API void sq_pushstring(HSQUIRRELVM v,const SQChar *s,SQInteger len);

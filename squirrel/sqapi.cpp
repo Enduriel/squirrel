@@ -522,6 +522,25 @@ SQRESULT sq_setf32math(HSQUIRRELVM v,SQInteger idx,SQBool on)
     return SQ_OK;
 }
 
+SQRESULT sq_setfunctionliteral(HSQUIRRELVM v,SQInteger idx,const SQInteger *path,SQInteger depth,SQInteger literal)
+{
+    SQObjectPtr o = stack_get(v,idx);
+    SQObjectPtr value = stack_get(v,-1);
+    v->Pop();
+    if(!sq_isclosure(o))
+        return sq_throwerror(v,_SC("the target is not a closure"));
+    SQFunctionProto *f = _closure(o)->_function;
+    for(SQInteger i = 0; i < depth; i++) {
+        if(path[i] < 0 || path[i] >= f->_nfunctions || sq_type(f->_functions[path[i]]) != OT_FUNCPROTO)
+            return sq_throwerror(v,_SC("no such nested function"));
+        f = _funcproto(f->_functions[path[i]]);
+    }
+    if(literal < 0 || literal >= f->_nliterals)
+        return sq_throwerror(v,_SC("no such literal"));
+    f->_literals[literal] = value;
+    return SQ_OK;
+}
+
 SQRESULT sq_bindenv(HSQUIRRELVM v,SQInteger idx)
 {
     SQObjectPtr &o = stack_get(v,idx);
