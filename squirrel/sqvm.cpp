@@ -990,6 +990,9 @@ exception_restore:
                 default: val._type = OT_INTEGER; assert(0); break;
 
                 }
+                // The compiler only appends to the array it just made; transpiled code
+                // could name any register, so check rather than corrupt memory.
+                if(sq_type(STK(arg0)) != OT_ARRAY) { Raise_Error(_SC("append to a %s, not an array"), GetTypeName(STK(arg0))); SQ_THROW(); }
                 _array(STK(arg0))->Append(val); continue;
                 }
             case _OP_COMPARITH: {
@@ -1063,7 +1066,9 @@ exception_restore:
 					traps -= ci->_etraps;
                     if(sarg1 != MAX_FUNC_STACKSIZE) _Swap(STK(arg1),temp_reg);//STK(arg1) = temp_reg;
                 }
-                else { Raise_Error(_SC("trying to yield a '%s',only genenerator can be yielded"), GetTypeName(ci->_generator)); SQ_THROW();}
+                // Upstream named the type of `ci->_generator` here, which is null: a crash. The
+                // compiler makes any function that yields a generator; only bytecode gets here.
+                else { Raise_Error(_SC("trying to yield outside a generator")); SQ_THROW();}
                 if(Return(arg0, arg1, temp_reg)){
                     assert(traps == 0);
                     outres = temp_reg;
@@ -1082,7 +1087,9 @@ exception_restore:
                 ci->_ip += tojump; }
                 continue;
             case _OP_POSTFOREACH:
-                assert(sq_type(STK(arg0)) == OT_GENERATOR);
+                // The compiler puts it right after the foreach that resumed a generator;
+                // transpiled code could get here otherwise, so check rather than assume.
+                if(sq_type(STK(arg0)) != OT_GENERATOR) { Raise_Error(_SC("foreach over a %s where a generator was"), GetTypeName(STK(arg0))); SQ_THROW(); }
                 if(_generator(STK(arg0))->_state == SQGenerator::eDead)
                     ci->_ip += (sarg1 - 1);
                 continue;
